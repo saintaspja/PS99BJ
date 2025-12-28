@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PS99 BLACKJACK</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap" rel="stylesheet">
+<style>
+body{
+    margin:0; padding:0;
+    font-family:Arial, sans-serif;
+    background: linear-gradient(160deg, #001a33 0%, #000a20 100%);
+    color:white;
+    text-align:center;
+}
+h1{
+    font-family:'Luckiest Guy', cursive;
+    font-size:3em;
+    margin:20px 0;
+    color:#ff3333;
+    text-shadow:2px 2px #0000ff;
+}
+/* Login popup */
+#loginPopup, #leaderboardPopup{
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    background: rgba(0,0,0,0.9);
+    display:flex; justify-content:center; align-items:center;
+    z-index:1000;
+}
+#loginBox, #leaderboardBox{
+    background:#111; padding:30px; border-radius:20px; text-align:center;
+    box-shadow:0 0 25px #0000ff; max-width:400px; width:90%;
+}
+input[type=text], input[type=password], input[type=number]{padding:10px; margin:10px; width:200px; border-radius:5px; border:none;}
+button{
+    padding:10px 25px;
+    margin:5px;
+    font-size:16px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    background:#ff3333;
+    color:white;
+    font-weight:bold;
+    transition:0.3s;
+}
+button:hover{transform: scale(1.1);}
+#userSection, #wagerSection{
+    margin:10px 0; font-size:1.2em;
+}
+.table-box{
+    background:#111;
+    border-radius:20px;
+    padding:20px;
+    width:700px;
+    margin:20px auto;
+    box-shadow:0 0 25px #0000ff;
+}
+.cards{
+    display:flex;
+    justify-content:center;
+    margin:10px;
+    min-height:140px;
+}
+.card{
+    width:80px; height:120px; margin:0 5px; border-radius:10px;
+    box-shadow:0 0 10px black;
+    transform: translateY(-50px);
+    opacity:0;
+    transition: all 0.5s ease;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:50px;
+    font-weight:bold;
+}
+.card.show{ transform: translateY(0); opacity:1; }
+.card.hidden{ background-color: yellow; color: black; font-size:50px; display:flex; justify-content:center; align-items:center;}
+.card.dealerHidden{ background-color: black; color: white; font-size: 40px; display:flex; justify-content:center; align-items:center;}
+.card-total{
+    font-weight:bold;
+    font-size:25px;
+    color:gold;
+    margin-bottom:5px;
+    font-family: 'Arial Black', Arial, sans-serif;
+}
+#message{
+    font-size:25px;
+    font-weight:bold;
+    color: gold;
+    text-shadow: 2px 2px #000;
+    margin-top:15px;
+}
+.bet-box{
+    background:#111;
+    border-radius:15px;
+    padding:20px;
+    display:inline-block;
+    margin-bottom:20px;
+    box-shadow:0 0 20px #0000ff;
+}
+#leaderboardBox h2{margin-top:0;}
+#leaderboardList{margin-top:10px;}
+.closeBtn{
+    background:black; color:white; float:right; font-size:18px;
+    border-radius:50%; width:30px; height:30px; line-height:30px; font-weight:bold;
+}
+</style>
+</head>
+<body>
+<h1>🎄 PS99 BLACKJACK 🎄</h1>
+
+<div id="userSection"></div>
+<div id="wagerSection"></div>
+<button id="logoutBtn" style="display:none;" onclick="logout()">Logout</button>
+<button onclick="showLeaderboard()">Leaderboard</button>
+
+<!-- Login popup -->
+<div id="loginPopup">
+    <div id="loginBox">
+        <h2>Login / Register</h2>
+        <input type="text" id="username" placeholder="Username"><br>
+        <input type="password" id="password" placeholder="Password"><br>
+        <button onclick="login()">Login</button>
+        <button onclick="register()">Register</button>
+        <div id="loginMsg" style="color:gold; font-weight:bold; margin-top:10px;"></div>
+    </div>
+</div>
+
+<!-- Leaderboard popup -->
+<div id="leaderboardPopup" style="display:none;">
+    <div id="leaderboardBox">
+        <button class="closeBtn" onclick="closeLeaderboard()">X</button>
+        <h2>Leaderboard</h2>
+        <div id="leaderboardList"></div>
+    </div>
+</div>
+
+<div class="table-box">
+    <h2>Dealer</h2>
+    <div class="card-total" id="dealerTotal">Total: 0</div>
+    <div class="cards" id="dealerCards"></div>
+
+    <h2>Player</h2>
+    <div class="card-total" id="playerTotal">Total: 0</div>
+    <div class="cards" id="playerCards"></div>
+
+    <div id="message"></div>
+</div>
+
+<div class="bet-box">
+    <label>Bet Amount: <input type="number" id="bet" value="50" min="1"></label><br>
+    <button onclick="startGame()">Start Game</button>
+    <button id="hitBtn" onclick="hit()" disabled>Hit</button>
+    <button id="standBtn" onclick="stand()" disabled>Stand</button>
+</div>
+
+<script>
+// --- Login System ---
+let currentUser = localStorage.getItem('currentUser');
+function showLogin(){ document.getElementById('loginPopup').style.display='flex'; }
+function register(){
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value.trim();
+    if(!username||!password){ document.getElementById('loginMsg').textContent="Enter username & password"; return; }
+    if(localStorage.getItem('user_'+username)){ document.getElementById('loginMsg').textContent="Username exists"; return; }
+    localStorage.setItem('user_'+username,password);
+    localStorage.setItem('currentUser', username);
+    localStorage.setItem('gems_'+username,500);
+    localStorage.setItem('wager_'+username,0);
+    currentUser=username;
+    initUser();
+}
+function login(){
+    const username=document.getElementById('username').value.trim();
+    const password=document.getElementById('password').value.trim();
+    if(!username||!password){ document.getElementById('loginMsg').textContent="Enter both"; return; }
+    const pass=localStorage.getItem('user_'+username);
+    if(!pass){ document.getElementById('loginMsg').textContent="Username not found"; return; }
+    if(pass!==password){ document.getElementById('loginMsg').textContent="Wrong password"; return; }
+    localStorage.setItem('currentUser', username);
+    currentUser=username;
+    if(!localStorage.getItem('gems_'+username)) localStorage.setItem('gems_'+username,500);
+    if(!localStorage.getItem('wager_'+username)) localStorage.setItem('wager_'+username,0);
+    initUser();
+}
+function logout(){ localStorage.removeItem('currentUser'); location.reload(); }
+function initUser(){
+    document.getElementById('loginPopup').style.display='none';
+    document.getElementById('userSection').textContent="Logged in as: "+currentUser;
+    document.getElementById('logoutBtn').style.display='inline-block';
+    updateGemsDisplay();
+}
+
+// --- Gems & Wagering ---
+function updateGemsDisplay(){
+    const g = parseInt(localStorage.getItem('gems_'+currentUser)) || 0;
+    const w = parseInt(localStorage.getItem('wager_'+currentUser)) || 0;
+    document.getElementById('wagerSection').textContent="Gems: "+g+" | Wagered: "+w;
+}
+function animateGems(amount){
+    const gemsDiv=document.getElementById('wagerSection');
+    const floatDiv=document.createElement('div');
+    floatDiv.style.position='absolute';
+    floatDiv.style.color='gold';
+    floatDiv.style.fontWeight='bold';
+    floatDiv.style.fontSize='25px';
+    floatDiv.style.left='50%';
+    floatDiv.style.top='50%';
+    floatDiv.textContent='-'+amount;
+    document.body.appendChild(floatDiv);
+    setTimeout(()=>{ document.body.removeChild(floatDiv); },1000);
+}
+
+// --- Blackjack System ---
+let deck=[], playerHand=[], dealerHand=[], bet=50;
+const suits=['S','H','D','C'], values=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+
+function createDeck(){ deck=[]; suits.forEach(s=>values.forEach(v=>deck.push({suit:s,value:v}))); deck.sort(()=>Math.random()-0.5); }
+function cardValue(c){ if(c.value==='A') return 11; if(['K','Q','J'].includes(c.value)) return 10; return parseInt(c.value); }
+function handValue(hand){ let sum=0, aces=0; hand.forEach(c=>{ sum+=cardValue(c); if(c.value==='A') aces++; }); while(sum>21 && aces>0){sum-=10; aces--;} return sum; }
+function displayCards(hand,id,hideFirst=false){
+    const div=document.getElementById(id); div.innerHTML='';
+    hand.forEach((c,i)=>{
+        const cardDiv=document.createElement('div'); cardDiv.className='card';
+        if(id==='dealerCards' && i===0 && hideFirst) cardDiv.className='card dealerHidden';
+        else if(id==='playerCards' && i===0 && hideFirst) cardDiv.className='card hidden';
+        else{
+            const img=document.createElement('img');
+            img.src=`https://deckofcardsapi.com/static/img/${c.value==='10'?'0':c.value}${c.suit}.png`;
+            img.style.width='100%'; img.style.height='100%'; img.style.borderRadius='10px';
+            cardDiv.appendChild(img);
+        }
+        if(id==='playerCards' && i===0 && hideFirst) cardDiv.textContent='?';
+        div.appendChild(cardDiv);
+        setTimeout(()=>cardDiv.classList.add('show'),100*i);
+    });
+    updateTotals(hideFirst);
+}
+function updateTotals(hideDealer=true){
+    let playerSum=handValue(playerHand);
+    document.getElementById('playerTotal').textContent="Total: "+playerSum;
+    let dealerSum=0;
+    if(hideDealer && dealerHand.length>0) dealerSum=handValue(dealerHand.slice(1));
+    else dealerSum=handValue(dealerHand);
+    document.getElementById('dealerTotal').textContent="Total: "+dealerSum;
+}
+function isStopped(){ return localStorage.getItem('stop_'+currentUser)==='true'; }
+
+function startGame(){
+    if(!currentUser){ showLogin(); return; }
+    if(isStopped()){ document.getElementById('message').textContent="Stopped by Admin!"; return; }
+    bet=parseInt(document.getElementById('bet').value);
+    let gems=parseInt(localStorage.getItem('gems_'+currentUser));
+    if(bet>gems){ alert("Not enough gems!"); return; }
+    gems-=bet; localStorage.setItem('gems_'+currentUser,gems);
+    let wager=parseInt(localStorage.getItem('wager_'+currentUser)) || 0;
+    wager+=bet; localStorage.setItem('wager_'+currentUser,wager);
+    animateGems(bet); updateGemsDisplay();
+
+    createDeck();
+    playerHand=[deck.pop(),deck.pop()];
+    dealerHand=[deck.pop(),deck.pop()];
+    displayCards(playerHand,'playerCards',false);
+    displayCards(dealerHand,'dealerCards',true);
+    document.getElementById('hitBtn').disabled=false;
+    document.getElementById('standBtn').disabled=false;
+    document.getElementById('message').textContent='';
+}
+
+function hit(){ if(isStopped()){ alert("Stopped!"); return; } playerHand.push(deck.pop()); displayCards(playerHand,'playerCards',false); if(handValue(playerHand)>21) endGame(); }
+
+function displayDealerShuffle(finalHand, callback){
+    const div=document.getElementById('dealerCards'); div.innerHTML='';
+    const start=Date.now();
+    function animate(){
+        div.innerHTML=''; const cardDiv=document.createElement('div'); cardDiv.className='card show';
+        cardDiv.style.background='#444'; cardDiv.textContent='❓'; div.appendChild(cardDiv);
+        if(Date.now()-start<3000){ requestAnimationFrame(animate); } 
+        else{
+            div.innerHTML='';
+            finalHand.forEach(c=>{
+                const cardDiv=document.createElement('div'); cardDiv.className='card show';
+                const img=document.createElement('img'); img.src=`https://deckofcardsapi.com/static/img/${c.value==='10'?'0':c.value}${c.suit}.png`;
+                img.style.width='100%'; img.style.height='100%'; img.style.borderRadius='10px'; cardDiv.appendChild(img);
+                div.appendChild(cardDiv);
+            });
+            if(callback) callback();
+        }
+    }
+    animate();
+}
+
+function stand(){
+    if(isStopped()){ alert("Stopped!"); return; }
+    while(handValue(dealerHand)<17) dealerHand.push(deck.pop());
+    displayDealerShuffle(dealerHand, endGame);
+}
+
+function endGame(){
+    updateTotals(false);
+    let p=handValue(playerHand), d=handValue(dealerHand);
+    let msg=''; let gems=parseInt(localStorage.getItem('gems_'+currentUser)); let wager=parseInt(localStorage.getItem('wager_'+currentUser));
+    if(p>21) msg='Dealer wins!';
+    else if(d>21){ msg='You win!'; gems+=bet*2; }
+    else if(p>d){ msg='You win!'; gems+=bet*2; }
+    else if(p<d) msg='Dealer wins!';
+    else{ msg='Push! Bet returned.'; gems+=bet; }
+    document.getElementById('message').textContent=msg;
+    localStorage.setItem('gems_'+currentUser,gems);
+    localStorage.setItem('wager_'+currentUser,wager);
+    updateGemsDisplay();
+    document.getElementById('hitBtn').disabled=true;
+    document.getElementById('standBtn').disabled=true;
+}
+
+// --- Leaderboard ---
+function showLeaderboard(){
+    const listDiv=document.getElementById('leaderboardList');
+    listDiv.innerHTML='';
+    const users=[];
+    for(let i=0;i<localStorage.length;i++){
+        const key=localStorage.key(i);
+        if(key.startsWith('wager_')){
+            const username=key.replace('wager_','');
+            users.push({username:username, wager:parseInt(localStorage.getItem(key))});
+        }
+    }
+    users.sort((a,b)=>b.wager-a.wager);
+    users.forEach(u=>{
+        const div=document.createElement('div');
+        div.textContent=u.username+" : "+u.wager+" gems";
+        listDiv.appendChild(div);
+    });
+    document.getElementById('leaderboardPopup').style.display='flex';
+}
+function closeLeaderboard(){ document.getElementById('leaderboardPopup').style.display='none'; }
+
+// Init
+if(currentUser) initUser();
+else showLogin();
+</script>
+</body>
+</html>
